@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Explorer - Repositories</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="styles.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 1rem 2rem;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            border-radius: 8px;
+            transition: opacity 0.3s;
+            z-index: 1000;
+        }
+
+        input, select {
+            background: rgba(0, 0, 0, 0.3) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            color: white !important;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.3) !important;
+        }
+
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid #3498db;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-black text-white min-h-screen">
+    <!-- Background Container -->
+    <div id="meteorsContainer"></div>
+
+    <div id="app" class="relative z-10 min-h-screen flex flex-col">
+        <nav class="bg-white/5 backdrop-blur-sm border-b border-white/10">
+            <div class="container mx-auto px-4">
+                <div class="flex justify-between items-center py-4">
+                    <a href="index.html" class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">GitHub Explorer</a>
+                    <div class="space-x-4">
+                        <a href="repositories.html" class="text-blue-400 hover:text-blue-300">Repositories</a>
+                        <a href="users.html" class="text-white/60 hover:text-white transition-colors">Users</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-1">
+            <div class="container mx-auto px-4 py-8">
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">Search Repositories</h1>
+                    
+                    <!-- AI Search Section -->
+                    <div class="mb-6 p-4 bg-gradient-to-r from-purple-900/20 to-blue-900/20 rounded-lg border border-purple-500/30">
+                        <div class="flex items-center mb-3">
+                            <i class="fas fa-robot text-purple-400 mr-2"></i>
+                            <h3 class="text-lg font-semibold text-purple-300">AI-Powered Search</h3>
+                        </div>
+                        <div class="relative">
+                            <input type="text" id="aiSearchInput" 
+                                placeholder="Ask AI to find repositories... (e.g., 'Find popular React projects for beginners')" 
+                                class="w-full p-3 rounded-lg bg-black/50 border border-purple-500/30 text-white placeholder-purple-300/50 focus:border-purple-400 focus:outline-none">
+                            <button id="aiSearchBtn" 
+                                class="absolute right-2 top-2 px-4 py-1.5 bg-gradient-to-r from-purple-500 to-blue-500 text-white rounded-md hover:from-purple-600 hover:to-blue-600 transition-all duration-200 text-sm font-medium">
+                                <i class="fas fa-search mr-1"></i> AI Search
+                            </button>
+                        </div>
+                        <div id="aiSearchLoading" class="hidden mt-2 text-purple-300 text-sm">
+                            <i class="fas fa-spinner fa-spin mr-1"></i> AI is thinking...
+                        </div>
+                    </div>
+
+                    <form id="searchForm" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <input type="text" id="searchInput" placeholder="Search repositories..." class="glass-card p-2 rounded-lg w-full">
+                            <select id="languageFilter" class="glass-card p-2 rounded-lg">
+                                <option value="">All Languages</option>
+                                <option value="javascript">JavaScript</option>
+                                <option value="python">Python</option>
+                                <option value="java">Java</option>
+                                <option value="cpp">C++</option>
+                                <option value="typescript">TypeScript</option>
+                                <option value="go">Go</option>
+                                <option value="rust">Rust</option>
+                            </select>
+                            <select id="sortFilter" class="glass-card p-2 rounded-lg">
+                                <option value="stars">Sort by Stars</option>
+                                <option value="forks">Sort by Forks</option>
+                                <option value="updated">Sort by Updated</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="saved-section max-w-4xl mx-auto mb-12">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 to-orange-500">
+                            Saved Repositories
+                        </h2>
+                        <button id="clearSaved" class="crazy-button bg-gradient-to-r from-red-500 to-pink-500">
+                            Clear All
+                        </button>
+                    </div>
+                    <div id="savedReposContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Saved repository cards will be inserted here -->
+                    </div>
+                    <div id="noSavedRepos" class="text-center text-white/60 py-8 hidden">
+                        No saved repositories yet. Click the star icon on any repository to save it!
+                    </div>
+                </div>
+
+                <div id="resultsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8 hidden">
+                    <!-- Search results will be displayed here -->
+                </div>
+
+                <div id="loadingSpinner" class="hidden">
+                    <div class="loader"></div>
+                </div>
+
+                <div class="trending-section max-w-4xl mx-auto mt-12">
+                    <h2 class="text-2xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500">
+                        Trending Repositories
+                    </h2>
+                    <div id="trendingReposContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Trending repositories will be displayed here -->
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer mt-auto py-8 bg-white/5 backdrop-blur-sm border-t border-white/10">
+            <div class="container mx-auto px-4">
+                <div class="max-w-4xl mx-auto text-center text-white/60">
+                    <p>GitHub Explorer &copy; 2024</p>
+                    <p class="mt-2">Search and discover amazing open source projects</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="components/ui/meteors.js"></script>
+    <script src="config.js"></script>
+    <script src="ai-config.js"></script>
+    <script src="repositories.js"></script>
+</body>
+</html>
